@@ -7,6 +7,9 @@ const state = {
   trackedOrderId: null,
   trackedOrderStatus: null,
   orderPollTimer: null,
+  catalogRefreshTimer: null,
+  catalogRefreshInFlight: false,
+  catalogSnapshot: '',
   adminOrders: [],
   adminGames: [],
   paymentMethods: [],
@@ -721,22 +724,56 @@ async function loadPublicVouchers() {
   }
 }
 
-async function loadGames() {
+async function loadGames({ silent = false } = {}) {
+  if (state.catalogRefreshInFlight) return;
+  state.catalogRefreshInFlight = true;
   try {
-    const result = await fetchJson(`${API_BASE}/games?sort=featured&limit=12`);
-    state.games = result.items || [];
-    state.categories = result.categories || [];
+    const pageSize = 50;
+    const firstPage = await fetchJson(`${API_BASE}/games?sort=featured&limit=${pageSize}&page=1`);
+    const totalPages = Math.ceil(Number(firstPage.total || 0) / Number(firstPage.limit || pageSize));
+    const remainingPages = await Promise.all(
+      Array.from({ length: Math.max(totalPages - 1, 0) }, (_, index) =>
+        fetchJson(`${API_BASE}/games?sort=featured&limit=${pageSize}&page=${index + 2}`)
+      )
+    );
+    const games = [firstPage, ...remainingPages].flatMap((page) => page.items || []);
+    const categories = firstPage.categories || [];
+    const snapshot = JSON.stringify({ games, categories });
+    if (snapshot === state.catalogSnapshot) return;
+
+    const previousGameId = state.selectedGame?.id;
+    const previousVariantKey = state.selectedVariant?.key;
+    state.catalogSnapshot = snapshot;
+    state.games = games;
+    state.categories = categories;
     renderPopularGames();
     renderCatalog();
     populateCategoryFilter();
     const count = document.getElementById('catalog-count');
-    const variantCount = state.games.reduce((total, game) => total + (game.variants || []).length, 0);
+    const variantCount = games.reduce((total, game) => total + (game.variants || []).length, 0);
     if (count) count.textContent = `${variantCount} nominal tersedia`;
-    if (state.games.length > 0 && !state.selectedGame) {
-      selectGame(state.games[0]);
+
+    const selectedGame = games.find((game) => game.id === previousGameId);
+    if (selectedGame) {
+      selectGame(selectedGame, previousVariantKey);
+    } else if (games.length > 0) {
+      selectGame(games[0]);
+    } else {
+      state.selectedGame = null;
+      state.selectedVariant = null;
+      const selectedProduct = document.getElementById('selected-product');
+      if (selectedProduct) selectedProduct.innerHTML = '<div class="empty-state">Belum ada produk yang tersedia saat ini.</div>';
+      const checkoutGameId = document.getElementById('checkout-game-id');
+      const checkoutVariantKey = document.getElementById('checkout-variant-key');
+      if (checkoutGameId) checkoutGameId.value = '';
+      if (checkoutVariantKey) checkoutVariantKey.value = '';
+      updateCheckoutSummary();
     }
+    const submitButton = document.querySelector('#checkout-form button[type="submit"]');
+    if (submitButton) submitButton.disabled = games.length === 0;
   } catch (error) {
     console.error('Failed to load games:', error);
+    if (silent && state.games.length) return;
     const container = document.getElementById('product-grid');
     const message = getErrorMessage(error, 'Katalog sedang tidak tersedia.');
     if (container) container.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
@@ -744,7 +781,19 @@ async function loadGames() {
     if (popular) popular.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
     const count = document.getElementById('catalog-count');
     if (count) count.textContent = 'Katalog tidak tersedia';
+  } finally {
+    state.catalogRefreshInFlight = false;
   }
+}
+
+function setupCatalogAutoRefresh() {
+  const refresh = () => {
+    if (!document.hidden) loadGames({ silent: true });
+  };
+  window.clearInterval(state.catalogRefreshTimer);
+  state.catalogRefreshTimer = window.setInterval(refresh, 30000);
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('focus', refresh);
 }
 
 function populateCategoryFilter() {
@@ -2370,6 +2419,9 @@ async function initAdminPage() {
 function setupHomePage() {
   setupCustomerAccountUI();
   setupCustomerPush();
+  setupCatalogAutoRefresh();
+  const checkoutSubmitButton = document.querySelector('#checkout-form button[type="submit"]');
+  if (checkoutSubmitButton) checkoutSubmitButton.disabled = true;
   document.getElementById('hero-banner-prev')?.addEventListener('click', () => showHeroBanner(state.heroBannerIndex - 1));
   document.getElementById('hero-banner-next')?.addEventListener('click', () => showHeroBanner(state.heroBannerIndex + 1));
   const requestedOrderId = new URLSearchParams(window.location.search).get('order_id');

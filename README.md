@@ -14,6 +14,10 @@ The admin dashboard can manage products and their variants and prices, activate/
 
 For local development, copy `.env.example` to `.env` and set values from your Supabase project before running `npm start`.
 
+## One backend for the website and Android admin app
+
+The Android app is an admin client, not a second store or database: it opens the website's `/admin` page at `https://krisdiamondshop.vercel.app/admin`. Both the storefront and admin dashboard call the same `/api` endpoints on that Vercel deployment, and those endpoints read/write the same Supabase project and Storage buckets. Products created or edited in the app are saved to the shared `games` table; the public catalog reads active products from that table. The storefront loads all catalog pages and checks for catalog changes every 30 seconds, and refreshes again when the visitor returns to the page. No separate product sync or second server is required.
+
 ## Panduan lengkap notifikasi push dan APK admin Android
 
 Fitur ini memiliki dua jalur notifikasi yang dikonfigurasi terpisah:
