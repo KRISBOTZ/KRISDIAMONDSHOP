@@ -11,6 +11,10 @@ android {
     namespace "com.krisdiamondshop.admin"
     compileSdk 35
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId "com.krisdiamondshop.admin"
         minSdk 23
