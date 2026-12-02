@@ -81,15 +81,16 @@ Setelah menyimpan atau mengubah environment variables, buka **Deployments** dan 
 
 **Build melalui GitHub Actions (disarankan):**
 
-1. Encode file `google-services.json` di PowerShell dari folder root repository:
+1. Tambahkan isi lengkap `google-services.json` sebagai secret repository GitHub. Simpan di **Settings → Secrets and variables → Actions** dengan nama `FIREBASE_GOOGLE_SERVICES_JSON_BASE64`. Workflow menerima isi JSON langsung atau Base64. Jika memilih Base64, buat dari PowerShell:
 
    ```powershell
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("android\app\google-services.json"))
    ```
 
-2. Salin hasilnya ke GitHub **Settings → Secrets and variables → Actions → New repository secret** dengan nama `FIREBASE_GOOGLE_SERVICES_JSON_BASE64`. Base64 bukan enkripsi; perlakukan hasilnya sebagai data konfigurasi privat dan simpan hanya sebagai GitHub **secret**.
-3. Pastikan workflow `.github/workflows/build-android-admin.yml` sudah ada di branch GitHub yang ingin dibangun.
-4. Di repository GitHub, buka **Actions → Build Android admin app → Run workflow** dan pilih branch tersebut.
+   Tempel hasil Base64 sebagai nilai secret, bukan file JSON mentah. Base64 bukan enkripsi; perlakukan hasilnya sebagai data konfigurasi privat dan simpan hanya sebagai GitHub **secret**. File harus berasal dari Firebase app dengan package `com.krisdiamondshop.admin`.
+2. Pastikan workflow `.github/workflows/build-android-admin.yml` sudah ada di branch GitHub yang ingin dibangun.
+3. Di repository GitHub, buka **Actions → Build Android admin app → Run workflow** dan pilih branch tersebut.
+4. Workflow memvalidasi konfigurasi Firebase dan package name. Jika secret kosong, formatnya tidak valid, atau package tidak cocok, build akan dihentikan dengan pesan error.
 5. Setelah workflow sukses, buka run yang selesai dan unduh artifact `kris-diamond-admin-android`. Ekstrak ZIP; file APK-nya bernama `app-debug.apk`.
 6. Pindahkan APK ke ponsel Android dan izinkan pemasangan aplikasi dari sumber tersebut bila diminta. Instal dan buka aplikasi **KRIS DIAMOND Admin**.
 
@@ -121,7 +122,7 @@ Di iPhone, browser push memerlukan iOS 16.4 atau lebih baru: tambahkan website k
 - **Pembeli mengizinkan notifikasi tetapi tidak mendapat update:** pastikan izin OS/browser masih aktif, subscription diaktifkan sebelum order dibuat, dan order tersebut memang dibuat di browser/perangkat itu. Periksa status notifikasi push dan log Function Vercel.
 - **APK terbuka tetapi tidak menerima order:** pastikan APK dibuat dengan `google-services.json` untuk package ID yang tepat, izin notifikasi Android diaktifkan, admin login, `FIREBASE_SERVICE_ACCOUNT_JSON` terpasang di Vercel, migrasi push sudah dijalankan, lalu redeploy.
 - **Perubahan Vercel tidak berefek:** pastikan environment yang diubah adalah Production dan lakukan redeploy setelah perubahan.
-- **Build GitHub Actions gagal:** pastikan secret `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` ada dan berisi Base64 dari file JSON yang valid; periksa log workflow untuk error Gradle/SDK.
-- **Build APK tanpa secret Firebase:** workflow dapat menghasilkan APK tanpa FCM; APK tersebut hanya dapat membuka dashboard dan bukan bukti bahwa push sudah siap.
+- **Build GitHub Actions gagal pada validasi Firebase:** pastikan secret `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` berisi seluruh JSON `google-services.json` atau Base64-nya, dan package name di Firebase adalah `com.krisdiamondshop.admin`.
+- **APK berhasil dibuat tetapi notifikasi order tidak diterima:** pastikan `FIREBASE_SERVICE_ACCOUNT_JSON` juga sudah diatur di Vercel Production, migrasi `supabase/push-notifications.sql` sudah dijalankan, lalu redeploy Vercel. Secret GitHub dipakai untuk build APK dan tidak menggantikan kredensial Firebase server di Vercel.
 
 Notifikasi push adalah tambahan untuk notifikasi di dalam website. Push tidak dijamin diterima jika pengguna menolak izin, mematikan notifikasi aplikasi/browser, perangkat offline, atau layanan push Firebase/browser sedang tidak tersedia.
