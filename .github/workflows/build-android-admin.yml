@@ -25,13 +25,36 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Configure Firebase Android app
         env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
-          else
-            echo "Firebase config not set; the APK will open the admin dashboard without order push notifications."
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is empty or unavailable."
+            exit 1
           fi
+
+          if printf '%s' "$GOOGLE_SERVICES_JSON" | jq -e '
+            (.project_info.project_id | type == "string" and length > 0) and
+            (.client | type == "array" and length > 0) and
+            (.client[0].client_info.android_client_info.package_name == "com.krisdiamondshop.admin")
+          ' >/dev/null 2>&1; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          elif printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json; then
+            :
+          else
+            echo "::error::Firebase config must be valid google-services.json text or its Base64 encoding."
+            exit 1
+          fi
+
+          if ! jq -e '
+            (.project_info.project_id | type == "string" and length > 0) and
+            (.client | type == "array" and length > 0) and
+            (.client[0].client_info.android_client_info.package_name == "com.krisdiamondshop.admin")
+          ' android/app/google-services.json >/dev/null 2>&1; then
+            echo "::error::Firebase config is invalid or does not match Android package com.krisdiamondshop.admin."
+            exit 1
+          fi
+
+          echo "Firebase Android config validated."
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
