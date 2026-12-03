@@ -8,6 +8,55 @@
   gap: 9px;
 }
 
+.admin-mobile-navigation { position: relative; display: none; }
+.admin-mobile-navigation[hidden] { display: none; }
+.admin-mobile-navigation > summary {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid rgba(175,160,218,.16);
+  border-radius: 9px;
+  color: #e4dcf4;
+  background: rgba(255,255,255,.035);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  list-style: none;
+}
+.admin-mobile-navigation > summary::-webkit-details-marker { display: none; }
+.admin-mobile-navigation[open] > summary { border-color: rgba(163,120,255,.4); background: rgba(122,63,255,.15); }
+.admin-mobile-navigation > nav {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  width: min(250px, calc(100vw - 28px));
+  max-height: min(65vh, 480px);
+  gap: 3px;
+  overflow-y: auto;
+  padding: 7px;
+  border: 1px solid rgba(175,160,218,.16);
+  border-radius: 12px;
+  background: #100d20;
+  box-shadow: 0 14px 36px rgba(0,0,0,.4);
+}
+.admin-mobile-navigation > nav a {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 0 11px;
+  border-radius: 8px;
+  color: #c9c2d8;
+  font-size: 11px;
+  font-weight: 600;
+}
+.admin-mobile-navigation > nav a:hover,
+.admin-mobile-navigation > nav a:focus-visible { color: #fff; background: rgba(122,63,255,.2); outline: none; }
+.admin-page-heading[id],
+.admin-panel[id] { scroll-margin-top: 92px; }
 .admin-heading-actions { justify-content: flex-end; }
 .admin-management-panel { margin-top: 14px; scroll-margin-top: 18px; }
 .admin-management-panel > .admin-panel-heading { margin-bottom: 16px; }
@@ -124,6 +173,7 @@
 .data-table td .select { min-width: 122px; margin-bottom: 5px; }
 .form-feedback.success { color: #8de4ba; }
 @media (max-width: 760px) {
+  .admin-mobile-navigation { display: block; }
   .admin-heading-actions { justify-content: flex-start; }
   .admin-form-grid { grid-template-columns: 1fr; }
   .admin-form-wide { grid-column: auto; }

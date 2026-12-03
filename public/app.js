@@ -1211,10 +1211,21 @@ async function initAdminPage() {
   const loginForm = document.getElementById('admin-login-form');
   const loginError = document.getElementById('admin-login-error');
   const dashboard = document.getElementById('admin-dashboard');
+  const mobileNavigation = document.getElementById('admin-mobile-navigation');
   const showLoginError = (message) => {
     loginError.textContent = message;
     loginError.hidden = !message;
   };
+  mobileNavigation?.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      mobileNavigation.open = false;
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (mobileNavigation?.open && !mobileNavigation.contains(event.target)) {
+      mobileNavigation.open = false;
+    }
+  });
 
   const renderAdminOrders = (orders) => {
     tableBody.innerHTML = orders.length ? orders.map((order) => `
@@ -2295,6 +2306,7 @@ async function initAdminPage() {
       showLoginError('');
       loginForm.hidden = true;
       dashboard.hidden = false;
+      mobileNavigation.hidden = false;
       const searchTerm = (document.getElementById('admin-order-search')?.value || '').trim().toLowerCase();
       const filteredOrders = orders.filter((order) =>
         `${order.id} ${order.customerName} ${order.customerPhone} ${order.gameName}`.toLowerCase().includes(searchTerm)
@@ -2319,10 +2331,14 @@ async function initAdminPage() {
         localStorage.removeItem('adminUsername');
         loginForm.hidden = false;
         dashboard.hidden = true;
+        mobileNavigation.hidden = true;
+        mobileNavigation.open = false;
         showLoginError(error.message);
       } else {
         loginForm.hidden = false;
         dashboard.hidden = true;
+        mobileNavigation.hidden = true;
+        mobileNavigation.open = false;
         showLoginError(error.message || 'Gagal memuat data admin.');
       }
     }
@@ -2396,6 +2412,8 @@ async function initAdminPage() {
     localStorage.removeItem('adminUsername');
     loginForm.hidden = false;
     dashboard.hidden = true;
+    mobileNavigation.hidden = true;
+    mobileNavigation.open = false;
   });
   if (!new URLSearchParams(window.location.search).has('copy-scan')) {
     if (localStorage.getItem('adminSessionToken')) {
