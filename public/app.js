@@ -572,6 +572,11 @@ async function fetchJson(url, options = {}) {
     headers
   });
 
+  const renewedAdminToken = response.headers.get('X-Admin-Session-Token');
+  if (renewedAdminToken && url.includes('/api/admin/') && localStorage.getItem('adminSessionToken')) {
+    localStorage.setItem('adminSessionToken', renewedAdminToken);
+  }
+
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && url.includes('/api/admin/') && !url.endsWith('/api/admin/login')) {
@@ -2438,6 +2443,16 @@ function setupHomePage() {
   setupCustomerAccountUI();
   setupCustomerPush();
   setupCatalogAutoRefresh();
+  const adminDashboardLink = document.getElementById('admin-dashboard-link');
+  if (adminDashboardLink && localStorage.getItem('adminSessionToken')) {
+    fetchJson(`${API_BASE}/admin/session`)
+      .then(() => {
+        adminDashboardLink.hidden = false;
+      })
+      .catch((error) => {
+        console.error('Admin session check failed:', error);
+      });
+  }
   const checkoutSubmitButton = document.querySelector('#checkout-form button[type="submit"]');
   if (checkoutSubmitButton) checkoutSubmitButton.disabled = true;
   document.getElementById('hero-banner-prev')?.addEventListener('click', () => showHeroBanner(state.heroBannerIndex - 1));

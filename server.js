@@ -274,7 +274,9 @@ async function adminOnlyAsync(req, res, next) {
     res.status(401).json({ message: 'Sesi admin tidak valid atau sudah berakhir. Silakan login kembali.' });
     return;
   }
-  req.adminSession = session;
+  const refreshedSession = createAdminSession(session.username, session.version);
+  res.set('X-Admin-Session-Token', refreshedSession.token);
+  req.adminSession = { ...session, expiresAt: refreshedSession.expiresAt };
   next();
 }
 
@@ -320,6 +322,13 @@ app.post('/api/admin/login', asyncRoute(async (req, res) => {
   }
   res.json({ ...createAdminSession(authState.username, authState.version), username: authState.username });
 }));
+
+app.get('/api/admin/session', adminOnly, (req, res) => {
+  res.json({
+    username: req.adminSession.username,
+    expiresAt: req.adminSession.expiresAt
+  });
+});
 
 app.post('/api/admin/change-password', adminOnly, asyncRoute(async (req, res) => {
   if (!dbOrError(res)) return;

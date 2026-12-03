@@ -579,6 +579,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .header-actions { gap: 7px; }
   .header-actions > .button { display: none; }
   .header-actions > #customer-account-button { display: inline-flex; max-width: 122px; overflow: hidden; padding-inline: 10px; text-overflow: ellipsis; white-space: nowrap; }
+  .header-actions > #admin-dashboard-link { display: inline-flex; max-width: 120px; overflow: hidden; padding-inline: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  #admin-dashboard-link[hidden] { display: none; }
   .hero-section { padding-top: 28px; }
   .hero-layout { grid-template-columns: 1fr; }
   .hero-copy { padding: 0 3px; }
