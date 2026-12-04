@@ -1231,23 +1231,29 @@ async function initAdminPage() {
     contacts: ['Kontak & pesan', 'HUBUNGI TOKO', 'Atur kontak publik dan kelola pesan pengunjung.'],
     content: ['Teks website', 'KONTEN WEBSITE', 'Ubah teks yang tampil di halaman toko.']
   };
-  const requestedAdminPage = window.location.pathname.replace(/\/+$/, '').split('/')[2] || 'overview';
-  const adminPage = adminPages[requestedAdminPage] ? requestedAdminPage : 'overview';
-  const [adminPageTitle, adminPageKicker, adminPageDescription] = adminPages[adminPage];
-  document.getElementById('admin-top-search-container').hidden = adminPage !== 'orders';
-  document.getElementById('admin-page-title').textContent = adminPageTitle;
-  document.getElementById('admin-page-kicker').textContent = adminPageKicker;
-  document.getElementById('admin-page-description').textContent = adminPageDescription;
-  document.title = `${adminPageTitle} | KRIS DIAMOND SHOP`;
-  dashboard.querySelectorAll('[data-admin-page]').forEach((section) => {
-    section.hidden = section.dataset.adminPage !== adminPage;
-  });
-  document.querySelectorAll('[data-admin-page-link]').forEach((link) => {
-    const isCurrentPage = link.dataset.adminPageLink === adminPage;
-    link.classList.toggle('active', isCurrentPage);
-    if (isCurrentPage) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  });
+  let adminPage = 'overview';
+  const renderAdminPage = (page) => {
+    if (!adminPages[page]) return;
+    adminPage = page;
+    const [title, kicker, description] = adminPages[page];
+    document.getElementById('admin-top-search-container').hidden = page !== 'orders';
+    document.getElementById('admin-page-title').textContent = title;
+    document.getElementById('admin-page-kicker').textContent = kicker;
+    document.getElementById('admin-page-description').textContent = description;
+    document.title = `${title} | KRIS DIAMOND SHOP`;
+    dashboard.querySelectorAll('[data-admin-page]').forEach((section) => {
+      section.hidden = section.dataset.adminPage !== page;
+    });
+    document.querySelectorAll('[data-admin-page-link]').forEach((link) => {
+      const isCurrentPage = link.dataset.adminPageLink === page;
+      link.classList.toggle('active', isCurrentPage);
+      if (isCurrentPage) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  };
+  const pageFromPath = () => window.location.pathname.replace(/\/+$/, '').split('/')[2] || 'overview';
+  const requestedAdminPage = pageFromPath();
+  renderAdminPage(adminPages[requestedAdminPage] ? requestedAdminPage : 'overview');
   const showLoginError = (message) => {
     loginError.textContent = message;
     loginError.hidden = !message;
@@ -2357,6 +2363,7 @@ async function initAdminPage() {
       const orders = result.items || [];
       state.adminOrders = orders;
       showLoginError('');
+      setFeatureFeedback('admin-push-feedback', '');
       loginForm.hidden = true;
       dashboard.hidden = false;
       mobileNavigation.hidden = false;
@@ -2386,17 +2393,37 @@ async function initAdminPage() {
         dashboard.hidden = true;
         mobileNavigation.hidden = true;
         mobileNavigation.open = false;
+        setFeatureFeedback('admin-push-feedback', '');
         showLoginError(error.message);
       } else {
-        loginForm.hidden = false;
-        dashboard.hidden = true;
-        mobileNavigation.hidden = true;
-        mobileNavigation.open = false;
-        showLoginError(error.message || 'Gagal memuat data admin.');
+        loginForm.hidden = true;
+        dashboard.hidden = false;
+        mobileNavigation.hidden = false;
+        setFeatureFeedback('admin-push-feedback', `Sesi admin tetap tersimpan, tetapi data gagal diperbarui: ${getErrorMessage(error, 'coba lagi sebentar.')}`);
       }
     }
   };
-
+  const navigateAdminPage = async (page, updateHistory = true) => {
+    if (!adminPages[page]) return;
+    const targetPath = page === 'overview' ? '/admin' : `/admin/${page}`;
+    if (updateHistory && window.location.pathname !== targetPath) {
+      window.history.pushState({ adminPage: page }, '', targetPath);
+    }
+    renderAdminPage(page);
+    if (mobileNavigation) mobileNavigation.open = false;
+    if (!dashboard.hidden) await refreshData();
+  };
+  document.querySelectorAll('[data-admin-page-link]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigateAdminPage(link.dataset.adminPageLink);
+    });
+  });
+  window.addEventListener('popstate', () => {
+    const page = pageFromPath();
+    navigateAdminPage(adminPages[page] ? page : 'overview', false);
+  });
   const adminUsernameInput = document.getElementById('admin-username');
   const adminPasswordInput = document.getElementById('admin-password');
   const signIn = async (username, password) => {
