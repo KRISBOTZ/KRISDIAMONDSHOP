@@ -695,12 +695,12 @@ async function loadPublicVouchers() {
   const heroPromo = document.getElementById('hero-public-promo');
   try {
     const result = await fetchJson(`${API_BASE}/public-vouchers`);
-    const vouchers = result.items || [];
+    const vouchers = (result.items || []).filter((voucher) => voucher.available);
     promoSection.hidden = false;
     if (!vouchers.length) {
       if (sidebarPromo) sidebarPromo.hidden = true;
       if (heroPromo) heroPromo.hidden = true;
-      promoList.innerHTML = '<p class="public-voucher-empty">Belum ada voucher yang dipublikasikan. Cek kembali nanti untuk promo terbaru.</p>';
+      promoList.innerHTML = '<p class="public-voucher-empty">Belum ada voucher aktif saat ini. Cek kembali nanti untuk promo terbaru.</p>';
       return;
     }
     promoList.innerHTML = vouchers.map((voucher) => `
