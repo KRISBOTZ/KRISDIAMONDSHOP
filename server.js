@@ -1765,6 +1765,16 @@ async function sendStorefrontPage(req, res, next) {
 }
 
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.get('/admin/:page', (req, res) => {
+  const adminPages = new Set([
+    'orders', 'products', 'categories', 'payments', 'fee', 'maintenance',
+    'security', 'vouchers', 'customers', 'contacts', 'content'
+  ]);
+  if (!adminPages.has(req.params.page)) {
+    return res.status(404).send('Halaman admin tidak ditemukan.');
+  }
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
 app.get('/', sendStorefrontPage);
 app.get('/index.html', sendStorefrontPage);
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));

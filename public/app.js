@@ -1217,11 +1217,42 @@ async function initAdminPage() {
   const loginError = document.getElementById('admin-login-error');
   const dashboard = document.getElementById('admin-dashboard');
   const mobileNavigation = document.getElementById('admin-mobile-navigation');
+  const adminPages = {
+    overview: ['Dashboard', 'RINGKASAN TOKO', 'Pantau pesanan dan aktivitas tokomu di satu tempat.'],
+    orders: ['Kelola pesanan', 'TRANSAKSI', 'Periksa detail dan perbarui status pesanan pelanggan.'],
+    products: ['Produk & gambar', 'KATALOG', 'Kelola produk, nominal, gambar, dan banner toko.'],
+    categories: ['Kategori', 'PENGELOMPOKAN', 'Kelola kategori produk yang ditampilkan di toko.'],
+    payments: ['Metode pembayaran', 'CHECKOUT', 'Atur metode pembayaran yang tersedia saat checkout.'],
+    fee: ['Biaya admin', 'CHECKOUT', 'Atur biaya admin yang ditambahkan pada pesanan.'],
+    maintenance: ['Maintenance', 'STATUS WEBSITE', 'Atur status layanan dan pesan maintenance website.'],
+    security: ['Keamanan', 'KEAMANAN AKUN', 'Ubah kata sandi dan lindungi akses admin.'],
+    vouchers: ['Voucher', 'PROMO CHECKOUT', 'Buat dan kelola voucher untuk pelanggan.'],
+    customers: ['Akun pelanggan', 'AKUN PELANGGAN', 'Kelola status akun pelanggan yang terdaftar.'],
+    contacts: ['Kontak & pesan', 'HUBUNGI TOKO', 'Atur kontak publik dan kelola pesan pengunjung.'],
+    content: ['Teks website', 'KONTEN WEBSITE', 'Ubah teks yang tampil di halaman toko.']
+  };
+  const requestedAdminPage = window.location.pathname.replace(/\/+$/, '').split('/')[2] || 'overview';
+  const adminPage = adminPages[requestedAdminPage] ? requestedAdminPage : 'overview';
+  const [adminPageTitle, adminPageKicker, adminPageDescription] = adminPages[adminPage];
+  document.getElementById('admin-top-search-container').hidden = adminPage !== 'orders';
+  document.getElementById('admin-page-title').textContent = adminPageTitle;
+  document.getElementById('admin-page-kicker').textContent = adminPageKicker;
+  document.getElementById('admin-page-description').textContent = adminPageDescription;
+  document.title = `${adminPageTitle} | KRIS DIAMOND SHOP`;
+  dashboard.querySelectorAll('[data-admin-page]').forEach((section) => {
+    section.hidden = section.dataset.adminPage !== adminPage;
+  });
+  document.querySelectorAll('[data-admin-page-link]').forEach((link) => {
+    const isCurrentPage = link.dataset.adminPageLink === adminPage;
+    link.classList.toggle('active', isCurrentPage);
+    if (isCurrentPage) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
   const showLoginError = (message) => {
     loginError.textContent = message;
     loginError.hidden = !message;
   };
-  mobileNavigation?.querySelectorAll('a[href^="#"]').forEach((link) => {
+  mobileNavigation?.querySelectorAll('[data-admin-page-link]').forEach((link) => {
     link.addEventListener('click', () => {
       mobileNavigation.open = false;
     });
@@ -1851,13 +1882,30 @@ async function initAdminPage() {
   };
 
   const loadAdminFeatures = async () => {
-    const loaders = [loadAdminProducts, loadAdminCategories, loadAdminGallery, loadAdminVouchers, loadAdminSiteContent, loadAdminPaymentMethods, loadAdminContactMessages, loadAdminCustomers];
-    const feedbackIds = ['product-feedback', 'category-feedback', 'gallery-feedback', 'voucher-feedback', 'site-content-feedback', 'payment-method-feedback', 'contact-messages-feedback', 'customer-admin-feedback'];
-    await Promise.all(loaders.map(async (loader, index) => {
+    const loadersByPage = {
+      products: [
+        [loadAdminProducts, 'product-feedback'],
+        [loadAdminCategories, 'category-feedback'],
+        [loadAdminGallery, 'gallery-feedback'],
+        [loadAdminSiteContent, 'site-content-feedback']
+      ],
+      categories: [[loadAdminCategories, 'category-feedback']],
+      payments: [[loadAdminPaymentMethods, 'payment-method-feedback']],
+      fee: [[loadAdminSiteContent, 'admin-fee-feedback']],
+      maintenance: [[loadAdminSiteContent, 'maintenance-feedback']],
+      vouchers: [[loadAdminVouchers, 'voucher-feedback']],
+      customers: [[loadAdminCustomers, 'customer-admin-feedback']],
+      contacts: [
+        [loadAdminSiteContent, 'contact-links-feedback'],
+        [loadAdminContactMessages, 'contact-messages-feedback']
+      ],
+      content: [[loadAdminSiteContent, 'site-content-feedback']]
+    };
+    await Promise.all((loadersByPage[adminPage] || []).map(async ([loader, feedbackId]) => {
       try {
         await loader();
       } catch (error) {
-        setFeatureFeedback(feedbackIds[index], getErrorMessage(error, 'Gagal memuat fitur admin.'));
+        setFeatureFeedback(feedbackId, getErrorMessage(error, 'Gagal memuat fitur admin.'));
       }
     }));
   };
